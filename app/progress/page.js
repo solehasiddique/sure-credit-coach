@@ -71,6 +71,20 @@ export default function Progress() {
     writeKey("scs_scores", next);
     setNewScore("");
   }
+  function startOver() {
+    if (
+      !window.confirm(
+        "Clear your profile, checklist, scores and reminder from this browser?",
+      )
+    )
+      return;
+    ["scs_profile", "scs_done", "scs_scores", "scs_due_day"].forEach((k) => {
+      try {
+        localStorage.removeItem(k);
+      } catch {}
+    });
+    window.location.href = "/";
+  }
 
   if (profile === undefined) return <main className="p-6">Loading...</main>;
 
@@ -224,9 +238,19 @@ export default function Progress() {
           score changed.
         </p>
       </section>
-            <Link href="/funnel" className="mt-6 block text-sm text-slate-500 underline">
+      <Link
+        href="/funnel"
+        className="mt-6 block text-sm text-slate-500 underline"
+      >
         View funnel (demo)
       </Link>
+      <button
+        type="button"
+        onClick={startOver}
+        className="mt-6 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm"
+      >
+        Start over (clear my data)
+      </button>
 
       <Link
         href="/plan"

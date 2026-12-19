@@ -6,6 +6,7 @@ import { getEvents } from "../../lib/track";
 
 // The steps of the journey, in order: [event name, label shown]
 const STEPS = [
+  ["form_viewed", "Viewed the form"],
   ["form_started", "Started the form"],
   ["form_completed", "Finished the form"],
   ["diagnosis_viewed", "Viewed diagnosis"],
