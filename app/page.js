@@ -1,6 +1,6 @@
 "use client"; // this page uses state and the browser, so it runs in the browser
 
-import { useRef, useState } from "react";
+import { saveProfile, loadProfile } from "../lib/storage";
 import { useRouter } from "next/navigation";
 import { sampleProfile } from "../lib/sampleProfile";
 import { saveProfile } from "../lib/storage";
@@ -8,21 +8,56 @@ import { logEvent } from "../lib/track";
 
 const FIELDS = [
   { key: "score", label: "Credit score", hint: "Between 300 and 900" },
-  { key: "cardLimit", label: "Credit card limit (₹)", hint: "Enter 0 if you have no card" },
-  { key: "cardBalance", label: "Current card balance (₹)", hint: "What you owe on the card right now" },
+  {
+    key: "cardLimit",
+    label: "Credit card limit (₹)",
+    hint: "Enter 0 if you have no card",
+  },
+  {
+    key: "cardBalance",
+    label: "Current card balance (₹)",
+    hint: "What you owe on the card right now",
+  },
   { key: "emiCount", label: "Active loans / EMIs", hint: "Enter 0 if none" },
-  { key: "missedPayments", label: "Missed payments, last 12 months", hint: "Card or EMI payments" },
-  { key: "enquiries", label: "Credit enquiries, last 6 months", hint: "Times you applied for a loan or card" },
-  { key: "creditAgeYears", label: "Age of your oldest account (years)", hint: "Decimals are fine, e.g. 2.5" },
+  {
+    key: "missedPayments",
+    label: "Missed payments, last 12 months",
+    hint: "Card or EMI payments",
+  },
+  {
+    key: "enquiries",
+    label: "Credit enquiries, last 6 months",
+    hint: "Times you applied for a loan or card",
+  },
+  {
+    key: "creditAgeYears",
+    label: "Age of your oldest account (years)",
+    hint: "Decimals are fine, e.g. 2.5",
+  },
 ];
 
 export default function Home() {
   const router = useRouter();
   const started = useRef(false); // remembers whether we already logged form_started
   const [values, setValues] = useState(() =>
-    Object.fromEntries(FIELDS.map((f) => [f.key, ""]))
+    Object.fromEntries(FIELDS.map((f) => [f.key, ""])),
   );
   const [error, setError] = useState("");
+  // Prefill from the saved profile. Runs in the browser after the page loads,
+  // because localStorage does not exist on the server.
+  useEffect(() => {
+    const saved = loadProfile();
+    if (saved) {
+      setValues(
+        Object.fromEntries(
+          FIELDS.map((f) => [
+            f.key,
+            saved[f.key] === undefined ? "" : String(saved[f.key]),
+          ]),
+        ),
+      );
+    }
+  }, []);
 
   function onChange(key, value) {
     if (!started.current) {
@@ -33,11 +68,14 @@ export default function Home() {
   }
 
   function finish(profile) {
+    if (!started.current) {
+      started.current = true;
+      logEvent("form_started");
+    }
     saveProfile(profile);
     logEvent("form_completed");
     router.push("/diagnosis");
   }
-
   function onSubmit(e) {
     e.preventDefault();
     const profile = {};
@@ -62,7 +100,6 @@ export default function Home() {
   }
 
   function loadSample() {
-    if (!started.current) logEvent("form_started");
     finish(sampleProfile);
   }
 
@@ -81,7 +118,9 @@ export default function Home() {
         Use sample profile
       </button>
 
-      <p className="my-4 text-center text-sm text-slate-500">or enter your own numbers</p>
+      <p className="my-4 text-center text-sm text-slate-500">
+        or enter your own numbers
+      </p>
 
       <form onSubmit={onSubmit} className="space-y-4">
         {FIELDS.map((f) => (
@@ -111,8 +150,9 @@ export default function Home() {
       </form>
 
       <p className="mt-6 text-xs text-slate-500">
-        Demo only: you enter the numbers yourself, no credit bureau data is used. The scoring
-        rules are simplified and this app never promises a score increase.
+        Demo only: you enter the numbers yourself, no credit bureau data is
+        used. The scoring rules are simplified and this app never promises a
+        score increase.
       </p>
     </main>
   );
