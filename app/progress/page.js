@@ -224,6 +224,9 @@ export default function Progress() {
           score changed.
         </p>
       </section>
+            <Link href="/funnel" className="mt-6 block text-sm text-slate-500 underline">
+        View funnel (demo)
+      </Link>
 
       <Link
         href="/plan"
