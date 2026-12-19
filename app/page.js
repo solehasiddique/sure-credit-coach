@@ -1,9 +1,9 @@
 "use client"; // this page uses state and the browser, so it runs in the browser
 
-import { saveProfile, loadProfile } from "../lib/storage";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sampleProfile } from "../lib/sampleProfile";
-import { saveProfile } from "../lib/storage";
+import { saveProfile, loadProfile } from "../lib/storage";
 import { logEvent } from "../lib/track";
 
 const FIELDS = [
@@ -43,9 +43,11 @@ export default function Home() {
     Object.fromEntries(FIELDS.map((f) => [f.key, ""])),
   );
   const [error, setError] = useState("");
-  // Prefill from the saved profile. Runs in the browser after the page loads,
-  // because localStorage does not exist on the server.
+
+  // Runs once in the browser after the page loads (localStorage does not exist on the server).
+  // Logs that the form was seen, then prefills from the saved profile if there is one.
   useEffect(() => {
+    logEvent("form_viewed");
     const saved = loadProfile();
     if (saved) {
       setValues(
@@ -76,6 +78,7 @@ export default function Home() {
     logEvent("form_completed");
     router.push("/diagnosis");
   }
+
   function onSubmit(e) {
     e.preventDefault();
     const profile = {};
