@@ -38,10 +38,13 @@ export default function Funnel() {
   const rows = STEPS.map(([name, label, from]) => {
     const count = countOf(name);
     const base = from ? countOf(from) : 0;
-    // No percentage for the first step, or when the step before it has zero
-    const rate = from && base > 0 ? Math.round((count / base) * 100) : null;
+    // No percentage for the first step, or when the step before it has zero.
+    // Capped at 100: counts are events, so repeats can push a step above its base.
+    const rate =
+      from && base > 0 ? Math.min(100, Math.round((count / base) * 100)) : null;
+    const drop = rate !== null ? 100 - rate : null;
     const fromLabel = from ? STEPS.find((s) => s[0] === from)[1] : null;
-    return { label, count, rate, fromLabel };
+    return { label, count, rate, drop, fromLabel };
   });
   const max = Math.max(1, ...rows.map((r) => r.count));
 
@@ -49,8 +52,8 @@ export default function Funnel() {
     <main className="mx-auto max-w-lg p-4 sm:p-6">
       <h1 className="text-2xl font-bold">Funnel (demo)</h1>
       <p className="mb-4 mt-1 text-slate-600">
-        How many times each step happened in this browser, and how many
-        continued.
+        How many times each step happened in this browser, how many continued,
+        and how many dropped off.
       </p>
 
       <ul className="space-y-3">
@@ -70,9 +73,15 @@ export default function Funnel() {
               />
             </div>
             {r.rate !== null && (
-              <p className="mt-1 text-xs text-slate-500">
-                {r.rate}% continued from: {r.fromLabel}
-              </p>
+              <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                <span className="font-medium text-green-700">
+                  ↑ {r.rate}% continued
+                </span>
+                <span className="font-medium text-red-600">
+                  ↓ {r.drop}% dropped off
+                </span>
+                <span className="text-slate-500">from: {r.fromLabel}</span>
+              </div>
             )}
           </li>
         ))}
